@@ -1,0 +1,19 @@
+#ifndef MESHVTKLOADER_H
+#define MESHVTKLOADER_H
+
+#include <loader/Loader.h>
+#include <fstream>
+
+class MeshVTKLoader : public Loader {
+public:
+    Data<bool> d_flipTetra;
+    MeshVTKLoader();
+
+private:
+    bool read_vtk_nodes(State* state, std::ifstream& input);
+    bool read_vtk_elements(Topology* topology, std::ifstream& input);
+    bool read_vtk_textures(State* state, Topology* topology, std::ifstream& input);
+    void load(Topology* topology, State* state, const char* filename);
+};
+
+#endif

@@ -1,0 +1,52 @@
+#include <loader/MeshVTKLoader.h>
+#include <loader/VTUReader.h>
+#include <fstream>
+#include <iostream>
+
+MeshVTKLoader::MeshVTKLoader()
+    : d_flipTetra("flipTetra", false, this) {}
+
+// MSOFA_STUDENT_TASK: read POINTS count/type, then count triples.
+// Before coding, state why these values belong to State rather than Topology.
+bool MeshVTKLoader::read_vtk_nodes(State* state, std::ifstream& input) {
+    // TODO: ask for a hint or code review, not a complete implementation.
+}
+
+// MSOFA_STUDENT_TASK: read CELLS as point indices (3=triangle, 4=tetrahedron).
+// Reject out-of-range indices and preserve or deliberately correct orientation.
+bool MeshVTKLoader::read_vtk_elements(Topology* topology, std::ifstream& input) {
+    // TODO: test one hand-written tetrahedron before loading the liver.
+}
+
+// MSOFA_EXTENSION_TASK: read legacy texture coordinates when present.
+bool MeshVTKLoader::read_vtk_textures(State* state, Topology* topology,
+                                      std::ifstream& input) {
+    // TODO (optional).
+}
+
+// The section-dispatch loop is supplied so the assessed work stays focused on
+// geometry and connectivity rather than file-opening boilerplate.
+void MeshVTKLoader::load(Topology* topology, State* state, const char* filename) {
+    const std::string path(filename);
+    if (path.size() >= 4 && path.substr(path.size() - 4) == ".vtu") {
+        if (!loadAsciiVTU(filename, topology, state, d_scale3d.getValue(),
+                          d_flipTetra.getValue()))
+            std::cerr << "Cannot read ASCII VTU " << filename << std::endl;
+        return;
+    }
+    std::ifstream input(filename);
+    if (!input) {
+        std::cerr << "Cannot open " << filename << std::endl;
+        return;
+    }
+    std::string section;
+    while (input >> section) {
+        if (section == "POINTS" && !read_vtk_nodes(state, input)) return;
+        if ((section == "CELLS" || section == "POLYGONS") &&
+            !read_vtk_elements(topology, input)) return;
+        if (section == "TEXTURE_COORDINATES" &&
+            !read_vtk_textures(state, topology, input)) return;
+    }
+}
+
+DECLARE_CLASS(MeshVTKLoader)
