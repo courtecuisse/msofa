@@ -18,6 +18,7 @@ public:
     Data<std::string> d_shaderVertex;
     Data<std::string> d_shaderFragment;
     Data<std::string> d_material;//for sofa compatibility
+    Data<std::string> d_src;
 
     OglModel();
 

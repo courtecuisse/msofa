@@ -33,6 +33,7 @@ void BarycentricMapping::init() {
     }
 }
 
+// MSOFA_EXTENSION_TASK: locate a tetrahedron and compute barycentric weights.
 //// TODO : implement this function
 int BarycentricMapping::computeBaryCoords(TVec3 out,const std::vector<TTetra> & tetras,const std::vector<TVec3> & in,TVec4 & map_f) {
     double min_dist = std::numeric_limits<double>::max();
@@ -86,6 +87,7 @@ int BarycentricMapping::computeBaryCoords(TVec3 out,const std::vector<TTetra> & 
     return min_id;
 }
 
+// MSOFA_EXTENSION_TASK: interpolate mapped positions from the stored weights.
 //// TODO : implement this function
 //void BarycentricMapping::apply() {
 //    for all points i in the dst state
@@ -94,6 +96,7 @@ int BarycentricMapping::computeBaryCoords(TVec3 out,const std::vector<TTetra> & 
 //        a,b,c,d are stored in m_map_f[i], it gives the barycentric coordinates of the point dst[i] in the source tetra whose index is m_map_i[i].
 //}
 
+// MSOFA_EXTENSION_TASK: scatter mapped forces using transposed weights.
 //// TODO : implement this function
 //void BarycentricMapping::applyJT(TVecId vf) {
 //    for all points i in the dst state

@@ -50,6 +50,10 @@ public:
         return d_name.getValue();
     }
 
+    const std::map<std::string,BaseData *> & getDataFields() const {
+        return m_data;
+    }
+
     virtual Context * getContext() {
         return m_context;
     }

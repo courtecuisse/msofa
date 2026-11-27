@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include <limits>
+#include <algorithm>
 
 typedef double TReal;
 typedef sofa::defaulttype::Vec<3,TReal> TVec3;
@@ -25,6 +26,41 @@ typedef sofa::defaulttype::Vec<4, unsigned int> TTetra;
 
 typedef sofa::defaulttype::Vec<2,TReal> TTexCoord;
 typedef sofa::defaulttype::Vec<4,TReal> TColor;
+
+// Small dense square matrix used only for teaching and diagnostics. Production
+// solves remain matrix-free; this representation makes element globalisation
+// visible on tiny meshes.
+class DenseMatrix {
+public:
+    DenseMatrix() : m_size(0) {}
+
+    void resize(unsigned size) {
+        m_size = size;
+        m_values.assign(size * size, TReal(0));
+    }
+
+    void clear() {
+        std::fill(m_values.begin(), m_values.end(), TReal(0));
+    }
+
+    unsigned size() const { return m_size; }
+
+    void add(unsigned row, unsigned column, TReal value) {
+        m_values[row * m_size + column] += value;
+    }
+
+    TReal & operator()(unsigned row, unsigned column) {
+        return m_values[row * m_size + column];
+    }
+
+    const TReal & operator()(unsigned row, unsigned column) const {
+        return m_values[row * m_size + column];
+    }
+
+private:
+    unsigned m_size;
+    std::vector<TReal> m_values;
+};
 
 extern std::string getFullPath(const char * fn);
 

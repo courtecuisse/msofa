@@ -16,6 +16,7 @@ public:
 
     EulerImplicit();
 
+    // MSOFA_STUDENT_TASK: build b and matrix-free A, solve, then integrate.
     void step(double dt);
 
 };

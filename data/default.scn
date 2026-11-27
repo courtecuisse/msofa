@@ -2,9 +2,10 @@
         <DefaultAnimationLoop  />
 
         <Node name="FEM" >
-<!--                <EulerExplicit name="integrator" vdamping="0.98" />-->
-                <EulerImplicit name="integrator" rayleighMass="0.1" rayleighStiffness="0.1"  vdamping="1.0" />
-                <CGLinearSolver iterations="25" tolerance="1e-5" threshold="1e-6" />
+                <EulerExplicit name="integrator" vdamping="0.98" />
+<!--            The implicit section replaces EulerExplicit with EulerImplicit + CGLinearSolver. -->
+<!--            <EulerImplicit name="integrator" rayleighMass="0.1" rayleighStiffness="0.1" vdamping="1.0" /> -->
+<!--            <CGLinearSolver iterations="25" tolerance="1e-5" threshold="1e-6" /> -->
 
                 <MeshGmshLoader name="topology" filename="liver.msh" >
 		<TetrahedronSetTopologyContainer src="@topology" name="Container" />
@@ -12,7 +13,7 @@
                 <MechanicalObject name="mstate" />
 		
                 <UniformMass name="mass" mass="0.2" />
-                <TetrahedronFEMForceField youngModulus="500" poissonRatio="0.4" method="large" />
+                <LinearTetrahedronFEMForceField youngModulus="500" poissonRatio="0.4" />
 		
                 <BoxConstraint name="b2" box="-1 -1 -1  10 10 10" />
 		
@@ -37,8 +38,5 @@
                 </Node>
         </Node>
 </Node>
-
-
-
 
 

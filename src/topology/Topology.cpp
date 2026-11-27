@@ -89,6 +89,3 @@ void Topology::draw(DisplayFlag flag) {
     }
 }
 
-DECLARE_ALIAS(TetrahedronSetTopologyContainer, Topology)
-DECLARE_ALIAS(TriangleSetTopologyContainer, Topology)
-

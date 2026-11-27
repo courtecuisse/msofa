@@ -14,6 +14,7 @@ public:
 
     EulerExplicit();
 
+    // MSOFA_STUDENT_TASK: assemble forces, solve M*a=f, project, then integrate.
     void step(double dt);
 
 };

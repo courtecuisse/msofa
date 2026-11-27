@@ -5,26 +5,75 @@
 #include <state/State.h>
 #include <topology/Topology.h>
 
-class TetrahedronFEMForceField : public ForceField {
+class LinearTetrahedronFEMForceField : public ForceField {
 public:
 
     Data<double> d_youngModulus;
     Data<double> d_poissonRatio;
-    Data<std::string> d_method;
+    LinearTetrahedronFEMForceField();
 
-    TetrahedronFEMForceField();
-
+    // MSOFA_STUDENT_TASK: precompute D, B, positive volume and one Ke per tetrahedron.
     void init();
 
+    // MSOFA_STUDENT_TASK: gather u, compute -Ke*u and scatter the linear forces.
     void addForce(TVecId f);
 
+    // MSOFA_STUDENT_TASK: apply the linear tangent stiffness without global assembly.
     void addDForce(MechanicalParams params,TVecId dx,TVecId df);
 
 protected:
-    std::vector<TMat3x3> m_iR;
-    std::vector<TMat3x3> m_R;
     std::vector<TMat12x12> m_vecKe;
 
+};
+
+// Implicit-section comparison: assemble and keep the complete global K.
+// Explicit integration uses LinearTetrahedronFEMForceField::addForce instead.
+class DenseTetrahedronFEMForceField : public LinearTetrahedronFEMForceField {
+public:
+    DenseTetrahedronFEMForceField();
+
+    // MSOFA_STUDENT_TASK: compute Ke, allocate 3N x 3N K and scatter-add each Ke.
+    void init();
+
+    // MSOFA_STUDENT_TASK: compute the linear force with the assembled dense K.
+    void addForce(TVecId f);
+
+    // MSOFA_STUDENT_TASK: compute the tangent product with the assembled dense K.
+    void addDForce(MechanicalParams params,TVecId dx,TVecId df);
+
+protected:
+    DenseMatrix m_K;
+};
+
+class CorotationalTetrahedronFEMForceField : public LinearTetrahedronFEMForceField {
+public:
+    CorotationalTetrahedronFEMForceField();
+
+    // MSOFA_STUDENT_TASK: run linear init, then create the rest frame of each tetrahedron.
+    void init();
+
+    // MSOFA_STUDENT_TASK: compute an orthonormal frame from three tetrahedron points.
+    TMat3x3 computeFrame(const std::vector<TVec3> & positions,
+                         const TTetra & tetrahedron) const;
+
+    // MSOFA_STUDENT_TASK: remove rigid rotation, apply Ke, rotate and scatter forces.
+    void addForce(TVecId f);
+
+    // MSOFA_STUDENT_TASK: rotate the differential vectors around the linear Ke product.
+    void addDForce(MechanicalParams params,TVecId dx,TVecId df);
+
+protected:
+    std::vector<TMat3x3> m_inverseRestFrames;
+    std::vector<TMat3x3> m_rotations;
+
+};
+
+// Compatibility adapter for SOFA scenes from Lab 1. New microSOFA scenes use
+// LinearTetrahedronFEMForceField or CorotationalTetrahedronFEMForceField.
+class LegacyTetrahedronFEMForceField : public CorotationalTetrahedronFEMForceField {
+public:
+    Data<std::string> d_method;
+    LegacyTetrahedronFEMForceField();
 };
 
 

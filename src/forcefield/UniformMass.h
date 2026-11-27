@@ -7,13 +7,19 @@ class UniformMass : public ForceField {
 public:
 
     Data<double> d_mass;
+    Data<double> d_totalMass;
 
     UniformMass();
 
+    void init();
+
+    // MSOFA_STUDENT_TASK: accumulate nodal gravity forces m*g.
     void addForce(TVecId f);
 
+    // MSOFA_STUDENT_TASK: apply the diagonal mass matrix to dx.
     void addDForce(MechanicalParams params,TVecId dx,TVecId df);
 
+    // MSOFA_STUDENT_TASK: solve the diagonal system M*a=f.
     void accFromF(TVecId a, TVecId f);
 
 };

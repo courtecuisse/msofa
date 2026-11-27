@@ -10,6 +10,7 @@
 EulerExplicit::EulerExplicit()
 : d_vdamping("vdamping",1.0,this) {}
 
+// MSOFA_STUDENT_TASK: assemble forces, solve M*a=f, project, then integrate.
 ////// TODO : implement this function
 //void EulerExplicit::step(double dt) {
     //f = 0
@@ -30,3 +31,5 @@ EulerExplicit::EulerExplicit()
 //}
 
 DECLARE_CLASS(EulerExplicit)
+DECLARE_ALIAS(EulerExplicitIntegrationScheme, EulerExplicit)
+DECLARE_ALIAS(EulerExplicitSolver, EulerExplicit)

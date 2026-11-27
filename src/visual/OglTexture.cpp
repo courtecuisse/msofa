@@ -15,6 +15,8 @@ OglTexture::OglTexture()
 , d_textureId("id","",this)
 , d_textureUnit("textureUnit",0,this)
 , d_repeat("repeat",false,this)
+, m_textureId(-1)
+, m_type(TEXTURE_UNDEF)
 {
 }
 

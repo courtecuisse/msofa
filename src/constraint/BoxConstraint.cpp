@@ -16,6 +16,7 @@
 BoxConstraint::BoxConstraint()
 : d_box("box",BoundingBox(),this) {}
 
+// MSOFA_STUDENT_TASK: cache rest-position indices contained in the box.
 ////// TODO : implement this function
 //void BoxConstraint::init() {
 //    //get X0, the initial positions (i.e. vecID restPosition)
@@ -38,6 +39,7 @@ BoxConstraint::BoxConstraint()
 //            add i in m_indice
 //}
 
+// MSOFA_STUDENT_TASK: project constrained vector entries to zero.
 //// TODO : implement this function
 //void BoxConstraint::applyConstraint(TVecId vf) {
 //    for all points i in the box

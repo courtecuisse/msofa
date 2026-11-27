@@ -61,6 +61,7 @@ public :
     int m_mouse_x;
     int m_mouse_y;
     int m_camera_mode;
+    bool m_showSceneGraph;
 
 };
 

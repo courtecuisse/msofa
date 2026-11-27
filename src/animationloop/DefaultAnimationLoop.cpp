@@ -6,8 +6,8 @@
 #include <mapping/Mapping.h>
 
 
+// MSOFA_STUDENT_TASK: advance the integrators, then update all mappings once.
 //// TODO : implement this function
 //void DefaultAnimationLoop::step(double time) {}
 
 DECLARE_CLASS(DefaultAnimationLoop)
-

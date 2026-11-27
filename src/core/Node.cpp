@@ -9,6 +9,7 @@
 Node::Node()
 : d_dt("dt",0.001,this)
 , d_gravity("gravity",TVec3(0,-1,0),this)
+, d_tags("tags",std::string(),this)
 {
     this->m_context = this;
 
@@ -30,11 +31,15 @@ void Node::computeBBox(BoundingBox & min_bbox) {
 }
 
 State * Node::getMstate() {
-    return m_state;
+    if (m_state) return m_state;
+    Context* parent = getParent();
+    return parent && parent != this ? parent->getMstate() : NULL;
 }
 
 Topology * Node::getTopology() {
-    return m_topology;
+    if (m_topology) return m_topology;
+    Context* parent = getParent();
+    return parent && parent != this ? parent->getTopology() : NULL;
 }
 
 void Node::draw(DisplayFlag flag) {
@@ -116,6 +121,18 @@ double Node::getDt() {
 }
 
 BaseObject * Node::get(std::string link) {
+    if (!link.empty() && link[0] == '@') link.erase(0, 1);
+
+    // SOFA links may target a Data ("component.position"). microSOFA links
+    // resolve the owning component; the caller selects the required field.
+    const std::string::size_type slash = link.find_last_of("/\\");
+    const std::string::size_type dot = link.find_last_of('.');
+    if (dot != std::string::npos &&
+        (slash == std::string::npos || dot > slash) &&
+        link.substr(dot) != "." && link.substr(dot) != "..") {
+        link.erase(dot);
+    }
+
     Context * context = this;
     std::string name;
 
@@ -147,5 +164,3 @@ std::string Node::getName() {
 }
 
 DECLARE_CLASS(Node)
-
-

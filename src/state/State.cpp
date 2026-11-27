@@ -10,18 +10,23 @@ State::State() {
     m_mapped = false;
 }
 
+// MSOFA_STUDENT_TASK: clear a vector and handle the empty case.
 //// TODO : implement this function
 //void State::vClear(TVecId va) {}
 
+// MSOFA_STUDENT_TASK: compute a=h*b with explicit size handling.
 //// TODO : implement this function
 //void State::vEqBF(TVecId va,TVecId vb,TReal  h) {}
 
+// MSOFA_STUDENT_TASK: accumulate a+=h*b and check compatible sizes.
 //// TODO : implement this function
 //void State::vPEqBF(TVecId va,TVecId vb,TReal  h) {}
 
+// MSOFA_STUDENT_TASK: compute result=a+h*b, including aliased inputs.
 //// TODO : implement this function
 //void State::vOp(TVecId vres, TVecId va, TVecId vb, TReal f ) {}
 
+// MSOFA_STUDENT_TASK: sum point-wise Euclidean dot products.
 //// TODO : implement this function
 //TReal State::vDot(TVecId va, TVecId vb) {}
 
@@ -80,4 +85,3 @@ bool State::isMechanical() {
 }
 
 DECLARE_CLASS(State)
-DECLARE_ALIAS(MechanicalObject,State)

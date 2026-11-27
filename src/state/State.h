@@ -16,14 +16,19 @@ public:
 
     std::vector<TVec3> & get(TVecId v);
 
+    // MSOFA_STUDENT_TASK: set every entry of a to zero. Test an empty vector too.
     void vClear(TVecId a);
 
+    // MSOFA_STUDENT_TASK: compute a = h*b without aliasing assumptions.
     void vEqBF(TVecId a,TVecId b,TReal h);
 
+    // MSOFA_STUDENT_TASK: accumulate a += h*b and check vector sizes.
     void vPEqBF(TVecId a,TVecId b,TReal h);
 
+    // MSOFA_STUDENT_TASK: compute res = a + h*b; res may alias an input.
     void vOp(TVecId res, TVecId a, TVecId b,TReal f );
 
+    // MSOFA_STUDENT_TASK: return the sum of point-wise Euclidean dot products.
     TReal vDot(TVecId a, TVecId b);
 
     void addPoint(TVec3 p);

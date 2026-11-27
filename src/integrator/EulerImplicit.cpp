@@ -12,7 +12,10 @@ EulerImplicit::EulerImplicit()
 , d_vdamping("vdamping",1.0,this)
 {}
 
+// MSOFA_STUDENT_TASK: assemble b, configure matrix-free A, solve, then integrate.
 ////// TODO : implement this function
 //void EulerImplicit::step(double dt) {}
 
 DECLARE_CLASS(EulerImplicit)
+DECLARE_ALIAS(EulerImplicitIntegrationScheme, EulerImplicit)
+DECLARE_ALIAS(EulerImplicitSolver, EulerImplicit)

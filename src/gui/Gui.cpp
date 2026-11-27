@@ -133,6 +133,7 @@ Gui::Gui() {
     m_deviceName = cpu_name();
 
     m_displayFlag.flag = 1<<DisplayFlag::STATS | 1<<DisplayFlag::VISUAL;
+    m_showSceneGraph = false;
 }
 
 void Gui::initSimulation(int argc,char ** argv) {
@@ -269,6 +270,10 @@ void Gui::keyboard(unsigned char key, int /*x*/, int /*y*/) {
     case '-': // ENTER
         m_simulation.addPickingStiffness(-10);
         break;
+    case 'g':
+    case 'G':
+        m_showSceneGraph = !m_showSceneGraph;
+        break;
 //    case 's': // STEP
 //        m_pause_animation = true;
 //        m_simulation.step();
@@ -316,5 +321,3 @@ void Gui::keyboard(unsigned char key, int /*x*/, int /*y*/) {
 //        ;
 //    }
 //}
-
-

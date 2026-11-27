@@ -11,12 +11,14 @@
 #include <visual/OglTexture.h>
 #include <visual/Visual.h>
 #include <visual/OglShader.h>
+#include <cmath>
 
 OglModel::OglModel()
-: d_color("color",TVec3(1,1,1),this)
+: d_color("color",TVec3(0.55,0.72,0.92),this)
 , d_shaderVertex("vertFilename","bumpVertexShader.glsl",this)
 , d_shaderFragment("fragFilename","bumpFragmentShader.glsl",this)
 , d_material("material","",this)
+, d_src("src","",this)
 {}
 
 void OglModel::init() {
@@ -34,44 +36,52 @@ void OglModel::updateNormals() {
     std::vector<TTexCoord> & textures = this->getContext()->getTopology()->getTextures();
     std::vector<TVec3> & X = this->getContext()->getMstate()->get(VecID::position);
 
-    if (textures.size() == 0) return;
-
     m_normals.resize(X.size());
-    m_tangents.resize(X.size());
+    const bool haveTextureCoordinates = textures.size() >= X.size();
+    if (haveTextureCoordinates) m_tangents.resize(X.size());
+    else m_tangents.clear();
 
     for (unsigned int i=0;i<m_normals.size();++i)
     {
         m_normals[i].clear();
-        m_tangents[i].clear();
+        if (haveTextureCoordinates) m_tangents[i].clear();
     }
 
     for (unsigned int i=0;i<triangles.size();++i)
     {
-        TVec3 A = X[triangles[i][0]];
-        TVec3 B = X[triangles[i][1]];
-        TVec3 C = X[triangles[i][2]];
-        B -= A;
-        C -= A;
-        TVec3 n = B.cross(C);
+        const unsigned a = triangles[i][0];
+        const unsigned b = triangles[i][1];
+        const unsigned c = triangles[i][2];
+        if (a >= X.size() || b >= X.size() || c >= X.size()) continue;
+        const TVec3 edge1 = X[b] - X[a];
+        const TVec3 edge2 = X[c] - X[a];
+        TVec3 n = edge1.cross(edge2);
+        if (n.norm() == 0) continue;
         n.normalize();
-        TReal Au = textures[triangles[i][0]][0];
-        TReal Bu = textures[triangles[i][1]][0];
-        TReal Cu = textures[triangles[i][2]][0];
-        Bu -= Au;
-        Cu -= Au;
-        TVec3 t = B * Cu - C * Bu;
-        t.normalize();
+        TVec3 t;
+        t.clear();
+        if (haveTextureCoordinates) {
+            const TReal du1 = textures[b][0] - textures[a][0];
+            const TReal dv1 = textures[b][1] - textures[a][1];
+            const TReal du2 = textures[c][0] - textures[a][0];
+            const TReal dv2 = textures[c][1] - textures[a][1];
+            const TReal determinant = du1 * dv2 - du2 * dv1;
+            if (std::fabs(determinant) > 1e-12)
+                t = (edge1 * dv2 - edge2 * dv1) / determinant;
+        }
         for (unsigned int j=0;j<3;++j)
         {
             m_normals[triangles[i][j]] += n;
-            m_tangents[triangles[i][j]] += t;
+            if (haveTextureCoordinates) m_tangents[triangles[i][j]] += t;
         }
     }
     for (unsigned int i=0;i<m_normals.size();++i)
     {
-        m_tangents[i] = m_normals[i].cross(m_tangents[i]);
-        m_normals[i].normalize();
-        m_tangents[i].normalize();
+        if (m_normals[i].norm() > 0) m_normals[i].normalize();
+        if (haveTextureCoordinates) {
+            m_tangents[i] -= m_normals[i] * m_normals[i].dot(m_tangents[i]);
+            if (m_tangents[i].norm() > 0) m_tangents[i].normalize();
+        }
     }
 }
 
@@ -111,6 +121,7 @@ void OglModel::draw(DisplayFlag flag) {
 
     std::vector<TVec3> & X = this->get(VecID::position);
     std::vector<TTriangle> & triangles = this->getContext()->getTopology()->getTriangles();
+    if (X.empty() || triangles.empty()) return;
     std::vector<TTexCoord> & textures = this->getContext()->getTopology()->getTextures();
     GLint textureColor = FindTextureIdVisitor(TEXTURE_COLOR).find(this->getContext());
     GLint textureNormal = FindTextureIdVisitor(TEXTURE_NORMAL).find(this->getContext());
@@ -137,19 +148,20 @@ void OglModel::draw(DisplayFlag flag) {
     glEnable(GL_LIGHTING);
     glEnable(GL_CULL_FACE);
 
-    glColor3f(d_color.getValue()[0], d_color.getValue()[1], d_color.getValue()[2]);
+    const bool haveTextureCoordinates = textures.size() >= X.size();
+    bool tex = haveTextureCoordinates && (textureColor != -1);
+    if (tex) glColor3f(1.0f, 1.0f, 1.0f);
+    else glColor3f(d_color.getValue()[0], d_color.getValue()[1], d_color.getValue()[2]);
 
     glVertexPointer(TVec3::size(),myglType<TVec3::Real>(), 0, &X[0]);
 
-    bool tex = !textures.empty() && (textureColor != -1);
     bool texnormal = (textureNormal != -1) && (m_shaderVertex != -1) && (m_shaderFragment != -1);
 
+    updateNormals();
+    glNormalPointer(myglType<TReal>(), 0, &m_normals[0]);
+    glEnableClientState(GL_NORMAL_ARRAY);
+
     if (tex) {
-        updateNormals();
-
-        glNormalPointer(myglType<TReal>(), 0, &m_normals[0]);
-        glEnableClientState(GL_NORMAL_ARRAY);
-
         glTexCoordPointer(TTexCoord::size(), myglType<TTexCoord::Real>(), 0, &textures[0]);
         glEnableClientState(GL_TEXTURE_COORD_ARRAY);
         glBindTexture(GL_TEXTURE_2D, textureColor);
@@ -181,11 +193,11 @@ void OglModel::draw(DisplayFlag flag) {
             glDisableVertexAttribArrayARB(m_shaderTangentAttrib);
         }
 
-        glDisableClientState(GL_NORMAL_ARRAY);
-
         glDisableClientState(GL_TEXTURE_COORD_ARRAY);
         glDisable(GL_TEXTURE_2D);
     }
+
+    glDisableClientState(GL_NORMAL_ARRAY);
 
     glDisable(GL_LIGHTING);
     glDisable(GL_CULL_FACE);

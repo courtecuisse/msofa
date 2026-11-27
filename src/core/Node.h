@@ -10,6 +10,7 @@ public:
 
     Data<double> d_dt;
     Data<TVec3> d_gravity;
+    Data<std::string> d_tags;
 
     Node();
 
@@ -38,6 +39,8 @@ public:
     TVec3 getGravity();
 
     double getDt();
+
+    const std::vector<BaseObject *> & getObjects() const { return m_childs; }
 
     State * getMstate();
 

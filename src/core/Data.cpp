@@ -90,6 +90,14 @@ void Data<BoundingBox>::setValue(const char * v) {
     m_value = res;
 }
 
+template<>
+std::string Data<BoundingBox>::getValueString() const {
+    std::stringstream out;
+    out << m_value.min[0] << " " << m_value.min[1] << " " << m_value.min[2]
+        << " -> " << m_value.max[0] << " " << m_value.max[1] << " " << m_value.max[2];
+    return out.str();
+}
+
 template class Data<int>;
 template class Data<bool>;
 template class Data<float>;

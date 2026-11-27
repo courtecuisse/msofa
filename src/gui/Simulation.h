@@ -128,6 +128,8 @@ public:
 
     std::string getFileName();
 
+    Node * getRootNode() { return main_Node; }
+
 private:
     TVec3 camera_lookat;
     double camera_distance;

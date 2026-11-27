@@ -11,10 +11,12 @@ public:
 
     BoxConstraint();
 
+    // MSOFA_STUDENT_TASK: cache rest-position indices contained in d_box.
     void init();
 
     void draw(DisplayFlag flag);
 
+    // MSOFA_STUDENT_TASK: project constrained vector entries to zero.
     void applyConstraint(TVecId f);
 
 protected:

@@ -8,6 +8,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <core/Node.h>
+#include <cxxabi.h>
+#include <sstream>
 #include <stdio.h>
 
 
@@ -61,6 +63,47 @@ void drawTextPos(float x, float y);
 float drawText(const char* str);
 float drawTextF(const char* fmt, ...);
 
+namespace {
+std::string readableClassName(BaseObject * object)
+{
+    int status = 0;
+    char * name = abi::__cxa_demangle(object->getClassName().c_str(), NULL, NULL, &status);
+    std::string result = status == 0 && name ? name : object->getClassName();
+    free(name);
+    return result;
+}
+
+void drawSceneObject(BaseObject * object, int depth, int & lines, int maxLines)
+{
+    if (!object || lines >= maxLines) return;
+
+    std::string indent(static_cast<std::size_t>(depth * 2), ' ');
+    drawTextFont(18);
+    glColor4f(0.08f, 0.25f, 0.48f, 1.0f);
+    drawTextF("%s+ %s  [%s]", indent.c_str(), object->getName().c_str(),
+              readableClassName(object).c_str());
+    ++lines;
+
+    drawTextFont(12);
+    glColor4f(0.24f, 0.29f, 0.36f, 1.0f);
+    const std::map<std::string, BaseData *> & fields = object->getDataFields();
+    for (std::map<std::string, BaseData *>::const_iterator it = fields.begin();
+         it != fields.end() && lines < maxLines; ++it) {
+        std::string value = it->second->getValueString();
+        if (value.size() > 34) value = value.substr(0, 31) + "...";
+        drawTextF("%s    - %s: %s", indent.c_str(), it->first.c_str(), value.c_str());
+        ++lines;
+    }
+
+    Node * node = dynamic_cast<Node *>(object);
+    if (!node) return;
+    const std::vector<BaseObject *> & children = node->getObjects();
+    for (std::vector<BaseObject *>::const_iterator it = children.begin();
+         it != children.end() && lines < maxLines; ++it)
+        drawSceneObject(*it, depth + 1, lines, maxLines);
+}
+}
+
 void GuiGlut::init(int argc, char ** argv) {
     glut_gui = this;
 
@@ -94,7 +137,7 @@ void _reshape(int w, int h) {
 void _display() {
     glut_gui->display();
 
-    if (glut_gui->m_displayFlag.isActive(DisplayFlag::STATS)) {
+    if (glut_gui->m_displayFlag.isActive(DisplayFlag::STATS) || glut_gui->m_showSceneGraph) {
         glDisable(GL_DEPTH_TEST);
 
         glMatrixMode(GL_PROJECTION);
@@ -118,16 +161,39 @@ void _display() {
         drawTextFont(15);
         drawTextAlign(0,0);
 
-        if (pause_animation) {
+        if (pause_animation && glut_gui->m_displayFlag.isActive(DisplayFlag::STATS)) {
             drawTextPos(glut_gui->m_window_width/2.0-120,glut_gui->m_window_height-20.0);
             drawTextF("PAUSE : press SPACE to start the animation");
         }
 
-        drawTextPos(10,20);
-        drawTextF("FPS: %.1f",fps);
-        drawTextF("%s",glut_gui->m_deviceName.c_str());
-        drawTextF("Picking Stiffness: %.1f",glut_gui->m_simulation.getPickingStiffness());
-        drawTextF("");
+        if (glut_gui->m_displayFlag.isActive(DisplayFlag::STATS)) {
+            drawTextPos(10,20);
+            drawTextF("FPS: %.1f",fps);
+            drawTextF("%s",glut_gui->m_deviceName.c_str());
+            drawTextF("Picking Stiffness: %.1f",glut_gui->m_simulation.getPickingStiffness());
+            drawTextF("Scene components: press G");
+            drawTextF("");
+        }
+
+        if (glut_gui->m_showSceneGraph) {
+            const int panelWidth = 410;
+            glColor4f(0.94f, 0.97f, 1.0f, 0.92f);
+            glBegin(GL_QUADS);
+            glVertex2i(glut_gui->m_window_width-panelWidth, 0);
+            glVertex2i(glut_gui->m_window_width, 0);
+            glVertex2i(glut_gui->m_window_width, glut_gui->m_window_height);
+            glVertex2i(glut_gui->m_window_width-panelWidth, glut_gui->m_window_height);
+            glEnd();
+            glColor4f(0.05f,0.12f,0.22f,1.0f);
+            drawTextPos(glut_gui->m_window_width-panelWidth+14, 22);
+            drawTextF("SCENE COMPONENTS  [G: hide/show]");
+            drawTextF("SPACE: play/pause | F1..F6: rendering options");
+            drawTextF("");
+            int lines = 3;
+            const int maxLines = (glut_gui->m_window_height - 75) / 15;
+            drawSceneObject(glut_gui->m_simulation.getRootNode(), 0, lines, maxLines);
+            if (lines >= maxLines) drawTextF("... resize the window to see more");
+        }
 
         glDisable(GL_BLEND);
         glEnable(GL_DEPTH_TEST);
@@ -235,6 +301,11 @@ void _keyboard(unsigned char key, int /*x*/, int /*y*/) {
         pause_animation = true;
         glut_gui->m_simulation.step();
 //        glutPostRedisplay();
+        break;
+    case 'g':
+    case 'G':
+        glut_gui->m_showSceneGraph = !glut_gui->m_showSceneGraph;
+        break;
     }
 }
 
