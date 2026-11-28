@@ -13,27 +13,53 @@ target_compile_definitions(
     microSofa PRIVATE PLUGIN_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/")
 
 find_package(OpenGL REQUIRED)
-find_package(GLUT REQUIRED)
-find_package(GLEW REQUIRED)
-find_package(PNG REQUIRED)
 
 set(MSOFA_REFERENCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lib" CACHE PATH
     "Directory containing the supplied microSofaImpl reference library")
 
 if(WIN32)
-    find_library(MSOFA_REFERENCE_IMPORT_LIBRARY
-        NAMES microSofaImpl libmicroSofaImpl
+    if(NOT MINGW OR NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
+        message(FATAL_ERROR "The Windows reference requires GCC from MSYS2 UCRT64.")
+    endif()
+    find_file(MSOFA_REFERENCE_ARCHIVE
+        NAMES libmicroSofaImpl-ucrt64.a
         PATHS "${MSOFA_REFERENCE_DIR}"
-        NO_DEFAULT_PATH REQUIRED)
-    find_file(MSOFA_REFERENCE_RUNTIME
-        NAMES microSofaImpl.dll libmicroSofaImpl.dll
-        PATHS "${MSOFA_REFERENCE_DIR}"
-        NO_DEFAULT_PATH REQUIRED)
-    add_library(microSofaImpl SHARED IMPORTED)
+        NO_DEFAULT_PATH)
+    if(NOT MSOFA_REFERENCE_ARCHIVE)
+        message(FATAL_ERROR "Missing libmicroSofaImpl-ucrt64.a in ${MSOFA_REFERENCE_DIR}")
+    endif()
+    add_library(microSofaImpl STATIC IMPORTED)
     set_target_properties(microSofaImpl PROPERTIES
-        IMPORTED_IMPLIB "${MSOFA_REFERENCE_IMPORT_LIBRARY}"
-        IMPORTED_LOCATION "${MSOFA_REFERENCE_RUNTIME}")
+        IMPORTED_LOCATION "${MSOFA_REFERENCE_ARCHIVE}")
+
+    # The legacy VTK reader has its own archive member. The linker selects it
+    # only until the student registers a VTK loader.
+    target_link_options(microSofa PRIVATE -static
+        "LINKER:--undefined=declare_initMeshVTKLoader")
+
+    # Resolve the libraries from the compiler's UCRT64 installation so the same
+    # CMake project also configures without an MSYS2 shell (e.g. in Qt Creator).
+    get_filename_component(_ucrt_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    get_filename_component(_ucrt_prefix "${_ucrt_bin}" DIRECTORY)
+    foreach(dependency IN ITEMS freeglut glew32 png16 z)
+        find_file(MSOFA_${dependency}_ARCHIVE
+            NAMES "lib${dependency}.a"
+            PATHS "${_ucrt_prefix}/lib"
+            NO_DEFAULT_PATH)
+        if(NOT MSOFA_${dependency}_ARCHIVE)
+            message(FATAL_ERROR
+                "Missing lib${dependency}.a in ${_ucrt_prefix}/lib. Install the UCRT64 FreeGLUT, GLEW and libpng packages.")
+        endif()
+        list(APPEND _ucrt_libraries "${MSOFA_${dependency}_ARCHIVE}")
+    endforeach()
+    target_include_directories(microSofa SYSTEM PRIVATE "${_ucrt_prefix}/include")
+    target_compile_definitions(microSofa PRIVATE FREEGLUT_STATIC GLEW_STATIC)
+    target_link_libraries(microSofa PRIVATE
+        microSofaImpl ${_ucrt_libraries} OpenGL::GL OpenGL::GLU winmm gdi32)
 else()
+    find_package(GLUT REQUIRED)
+    find_package(GLEW REQUIRED)
+    find_package(PNG REQUIRED)
     find_library(MSOFA_REFERENCE_LIBRARY
         NAMES microSofaImpl
         PATHS "${MSOFA_REFERENCE_DIR}"
@@ -41,16 +67,8 @@ else()
     add_library(microSofaImpl SHARED IMPORTED)
     set_target_properties(microSofaImpl PROPERTIES
         IMPORTED_LOCATION "${MSOFA_REFERENCE_LIBRARY}")
-endif()
-
-target_link_libraries(microSofa PRIVATE
-    OpenGL::GL OpenGL::GLU GLUT::GLUT GLEW::GLEW PNG::PNG microSofaImpl)
-
-if(WIN32)
-    add_custom_command(TARGET microSofa POST_BUILD
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                "${MSOFA_REFERENCE_RUNTIME}" "$<TARGET_FILE_DIR:microSofa>"
-        COMMENT "Copying the reference DLL next to microSofa")
+    target_link_libraries(microSofa PRIVATE
+        OpenGL::GL OpenGL::GLU GLUT::GLUT GLEW::GLEW PNG::PNG microSofaImpl)
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
