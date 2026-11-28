@@ -7,7 +7,7 @@
 <!--            <EulerImplicit name="integrator" rayleighMass="0.1" rayleighStiffness="0.1" vdamping="1.0" /> -->
 <!--            <CGLinearSolver iterations="25" tolerance="1e-5" threshold="1e-6" /> -->
 
-                <MeshGmshLoader name="topology" filename="liver.msh" >
+		<MeshGmshLoader name="topology" filename="liver.msh" />
 		<TetrahedronSetTopologyContainer src="@topology" name="Container" />
 		
                 <MechanicalObject name="mstate" />
@@ -38,5 +38,4 @@
                 </Node>
         </Node>
 </Node>
-
 

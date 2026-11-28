@@ -25,20 +25,29 @@ public:
         BaseObject * obj1 = this->getContext()->get(d_input.getValue());
         BaseObject * obj2 = this->getContext()->get(d_output.getValue());
 
-        if (obj1 == NULL) std::cerr << "Error Mapping " << this->getName() << " cannot find the mstate source" << std::endl;
-        if (obj2 == NULL) std::cerr << "Error Mapping " << this->getName() << " cannot find the mstate dest" << std::endl;
+        if (obj1 == NULL || obj2 == NULL) {
+            std::cerr << "Error Mapping " << this->getName()
+                      << " cannot find its input or output" << std::endl;
+            return;
+        }
 
         Context * c1 = obj1->getContext();
         Context * c2 = obj2->getContext();
 
-        if (c1 == NULL) std::cerr << "Error Mapping " << this->getName() << " cannot find the mstate source" << std::endl;
-        if (c2 == NULL) std::cerr << "Error Mapping " << this->getName() << " cannot find the mstate source" << std::endl;
+        if (c1 == NULL || c2 == NULL) {
+            std::cerr << "Error Mapping " << this->getName()
+                      << " cannot find its input or output context" << std::endl;
+            return;
+        }
 
         m_stateFrom = c1->getMstate();
         m_stateTo = c2->getMstate();
 
-        if (m_stateFrom == NULL) std::cerr << "Error Mapping " << this->getName() << " cannot find the mstate source" << std::endl;
-        if (m_stateTo == NULL) std::cerr << "Error Mapping " << this->getName() << " cannot find the mstate destination" << std::endl;
+        if (m_stateFrom == NULL || m_stateTo == NULL) {
+            std::cerr << "Error Mapping " << this->getName()
+                      << " cannot find its input or output state" << std::endl;
+            return;
+        }
 
         m_stateTo->setMapped(true);
     }

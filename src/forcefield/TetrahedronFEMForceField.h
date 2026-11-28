@@ -19,7 +19,7 @@ public:
     void addForce(TVecId f);
 
     // MSOFA_STUDENT_TASK: apply the linear tangent stiffness without global assembly.
-    void addDForce(MechanicalParams params,TVecId dx,TVecId df);
+    void addDForce(MechanicalParams params, TVecId result, TVecId input);
 
 protected:
     std::vector<TMat12x12> m_vecKe;
@@ -39,41 +39,39 @@ public:
     void addForce(TVecId f);
 
     // MSOFA_STUDENT_TASK: compute the tangent product with the assembled dense K.
-    void addDForce(MechanicalParams params,TVecId dx,TVecId df);
+    void addDForce(MechanicalParams params, TVecId result, TVecId input);
 
 protected:
     DenseMatrix m_K;
 };
 
-class CorotationalTetrahedronFEMForceField : public LinearTetrahedronFEMForceField {
+// The component name used by SOFA scenes is also the actual C++ class.  The
+// corotational formulation deliberately extends the linear one so that its
+// initialization and force computations depend on the inherited local Ke.
+class TetrahedronFEMForceField : public LinearTetrahedronFEMForceField {
 public:
-    CorotationalTetrahedronFEMForceField();
+    TetrahedronFEMForceField();
 
-    // MSOFA_STUDENT_TASK: run linear init, then create the rest frame of each tetrahedron.
-    void init();
+    // Accept SOFA's legacy "method" attribute without exposing it as microSOFA Data.
+    void setAttribute(const char * name, const char * value) override;
+
+    // Provided inheritance bridge: run linear init, then create each rest frame.
+    void init() override;
 
     // MSOFA_STUDENT_TASK: compute an orthonormal frame from three tetrahedron points.
     TMat3x3 computeFrame(const std::vector<TVec3> & positions,
                          const TTetra & tetrahedron) const;
 
     // MSOFA_STUDENT_TASK: remove rigid rotation, apply Ke, rotate and scatter forces.
-    void addForce(TVecId f);
+    void addForce(TVecId f) override;
 
     // MSOFA_STUDENT_TASK: rotate the differential vectors around the linear Ke product.
-    void addDForce(MechanicalParams params,TVecId dx,TVecId df);
+    void addDForce(MechanicalParams params, TVecId result, TVecId input) override;
 
 protected:
     std::vector<TMat3x3> m_inverseRestFrames;
     std::vector<TMat3x3> m_rotations;
 
-};
-
-// Compatibility adapter for SOFA scenes from Lab 1. New microSOFA scenes use
-// LinearTetrahedronFEMForceField or CorotationalTetrahedronFEMForceField.
-class LegacyTetrahedronFEMForceField : public CorotationalTetrahedronFEMForceField {
-public:
-    Data<std::string> d_method;
-    LegacyTetrahedronFEMForceField();
 };
 
 

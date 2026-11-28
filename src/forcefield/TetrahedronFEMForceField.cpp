@@ -14,10 +14,52 @@ LinearTetrahedronFEMForceField::LinearTetrahedronFEMForceField()
 
 DenseTetrahedronFEMForceField::DenseTetrahedronFEMForceField() {}
 
-CorotationalTetrahedronFEMForceField::CorotationalTetrahedronFEMForceField() {}
+TetrahedronFEMForceField::TetrahedronFEMForceField() {}
 
-LegacyTetrahedronFEMForceField::LegacyTetrahedronFEMForceField()
-: d_method("method","large",this) {}
+void TetrahedronFEMForceField::setAttribute(
+        const char * name, const char * value) {
+    if (std::string(name) == "method") return;
+    LinearTetrahedronFEMForceField::setAttribute(name,value);
+}
+
+void TetrahedronFEMForceField::init() {
+    // Keep this qualified call in the student executable.  It guarantees on
+    // every platform that a student Linear::init definition (even an empty
+    // one) is the implementation used by the derived component.
+    LinearTetrahedronFEMForceField::init();
+    m_inverseRestFrames.clear();
+    m_rotations.clear();
+
+    Topology * topology = this->getContext()->getTopology();
+    State * state = this->getContext()->getMstate();
+    if (topology == NULL || state == NULL) {
+        std::cerr << "Error TetrahedronFEMForceField " << this->getName()
+                  << ": cannot initialize without a topology and a mechanical state"
+                  << std::endl;
+        return;
+    }
+
+    const std::vector<TTetra> & tetras = topology->getTetras();
+    if (m_vecKe.size() != tetras.size()) {
+        std::cerr << "Error TetrahedronFEMForceField " << this->getName()
+                  << ": linear initialization produced " << m_vecKe.size()
+                  << " local matrices for " << tetras.size()
+                  << " tetrahedra; implement LinearTetrahedronFEMForceField::init first"
+                  << std::endl;
+        return;
+    }
+
+    const std::vector<TVec3> & rest = state->get(VecID::restPosition);
+    m_inverseRestFrames.reserve(tetras.size());
+    m_rotations.reserve(tetras.size());
+    for (unsigned eindex = 0; eindex < tetras.size(); ++eindex) {
+        const TMat3x3 restFrame = computeFrame(rest,tetras[eindex]);
+        m_inverseRestFrames.push_back(restFrame.transpose());
+        TMat3x3 identity;
+        identity.identity();
+        m_rotations.push_back(identity);
+    }
+}
 
 // MSOFA_STUDENT_TASK: precompute D, B, positive volume and one Ke per tetrahedron.
 //// TODO : implement this function
@@ -44,26 +86,20 @@ LegacyTetrahedronFEMForceField::LegacyTetrahedronFEMForceField()
 //void DenseTetrahedronFEMForceField::addDForce(
 //    MechanicalParams params, TVecId vdx, TVecId vdf) {}
 
-// MSOFA_STUDENT_TASK: initialize the linear model, then each rest frame.
-//// TODO : implement this function
-//void CorotationalTetrahedronFEMForceField::init() {}
-
 // MSOFA_STUDENT_TASK: create an orthonormal frame from two tetrahedron edges.
 //// TODO : implement this function
-//TMat3x3 CorotationalTetrahedronFEMForceField::computeFrame(
+//TMat3x3 TetrahedronFEMForceField::computeFrame(
 //    const std::vector<TVec3> & positions, const TTetra & tetrahedron) const {}
 
 // MSOFA_STUDENT_TASK: remove rigid rotation, apply Ke, rotate and scatter.
 //// TODO : implement this function
-//void CorotationalTetrahedronFEMForceField::addForce(TVecId vf) {}
+//void TetrahedronFEMForceField::addForce(TVecId vf) {}
 
 // MSOFA_STUDENT_TASK: apply the rotated differential stiffness product.
 //// TODO : implement this function
-//void CorotationalTetrahedronFEMForceField::addDForce(
+//void TetrahedronFEMForceField::addDForce(
 //    MechanicalParams params, TVecId vdx, TVecId vdf) {}
 
 DECLARE_CLASS(LinearTetrahedronFEMForceField)
 DECLARE_CLASS(DenseTetrahedronFEMForceField)
-DECLARE_CLASS(CorotationalTetrahedronFEMForceField)
-DECLARE_CLASS(LegacyTetrahedronFEMForceField)
-DECLARE_ALIAS(TetrahedronFEMForceField, LegacyTetrahedronFEMForceField)
+DECLARE_CLASS(TetrahedronFEMForceField)

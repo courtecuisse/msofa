@@ -24,11 +24,12 @@ public:
 
     BaseObject()
     : d_name("name",BaseData::getDefaultName(),this)
-    , d_printLog("printLog",false,this) {}
+    , d_printLog("printLog",false,this)
+    , m_context(NULL) {}
 
     virtual void init() {}
 
-    virtual void draw(DisplayFlag flag) {}
+    virtual void draw(DisplayFlag /*flag*/) {}
 
     virtual void computeBBox(BoundingBox & /*boox*/) {}
 

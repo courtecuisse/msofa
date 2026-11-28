@@ -21,14 +21,12 @@ OglTexture::OglTexture()
 }
 
 void OglTexture::init() {
-    if (! d_textureFilename.getValue().empty()) {
-        m_textureId = loadTexture(getFullPath(d_textureFilename.getValue().c_str()));
-    }
-
     if (d_textureId.getValue() == std::string("planarTexture")) m_type = TEXTURE_COLOR;
     else if (d_textureId.getValue() == std::string("normalMap")) m_type = TEXTURE_NORMAL;
     else m_type = TEXTURE_UNDEF;
 
+    if (glGetString(GL_VERSION) && !d_textureFilename.getValue().empty())
+        m_textureId = loadTexture(getFullPath(d_textureFilename.getValue().c_str()));
 }
 
 TextureType OglTexture::getType() {

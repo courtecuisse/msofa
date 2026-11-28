@@ -11,7 +11,6 @@
 #include <constraint/PositionConstraint.h>
 #include <forcefield/ForceField.h>
 #include <forcefield/SpringForceField.h>
-#include <QXmlStreamReader>
 
 class PickingVisitor : public Visitor {
 public:
@@ -159,7 +158,6 @@ private:
     void update_picking_org(int x, int y);
     void updatePickingForce();
 
-    void processNode(Node * node,QXmlStreamReader & reader);
 };
 
 #endif

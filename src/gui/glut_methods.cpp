@@ -8,9 +8,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <core/Node.h>
-#include <cxxabi.h>
 #include <sstream>
 #include <stdio.h>
+
+#if defined(__GNUG__)
+#  include <cxxabi.h>
+#endif
 
 
 GuiGlut * glut_gui = NULL;
@@ -66,11 +69,15 @@ float drawTextF(const char* fmt, ...);
 namespace {
 std::string readableClassName(BaseObject * object)
 {
+#if defined(__GNUG__)
     int status = 0;
     char * name = abi::__cxa_demangle(object->getClassName().c_str(), NULL, NULL, &status);
     std::string result = status == 0 && name ? name : object->getClassName();
     free(name);
     return result;
+#else
+    return object->getClassName();
+#endif
 }
 
 void drawSceneObject(BaseObject * object, int depth, int & lines, int maxLines)
@@ -104,8 +111,12 @@ void drawSceneObject(BaseObject * object, int depth, int & lines, int maxLines)
 }
 }
 
-void GuiGlut::init(int argc, char ** argv) {
+bool GuiGlut::init(int argc, char ** argv) {
     glut_gui = this;
+
+    // Parse the scene before creating a window so command-line errors remain
+    // visible and do not leave an empty OpenGL window behind.
+    if (!initSimulation(argc,argv)) return false;
 
     glutInit(&argc, argv);
     glutInitWindowSize(m_window_width, m_window_height);
@@ -121,9 +132,8 @@ void GuiGlut::init(int argc, char ** argv) {
     glutSpecialFunc ( _special );
     //glutWMCloseFunc ( close );
 
-    initSimulation(argc,argv);
-
     initGL();
+    return true;
 }
 
 void GuiGlut::run() {
@@ -170,6 +180,7 @@ void _display() {
             drawTextPos(10,20);
             drawTextF("FPS: %.1f",fps);
             drawTextF("%s",glut_gui->m_deviceName.c_str());
+            drawTextF("%s",glut_gui->m_vsyncStatus.c_str());
             drawTextF("Picking Stiffness: %.1f",glut_gui->m_simulation.getPickingStiffness());
             drawTextF("Scene components: press G");
             drawTextF("");
@@ -256,6 +267,23 @@ void _mouse(int button, int state, int x, int y) {
     glut_gui->mouse(_button,_state,_shift,x,y);
 }
 
+namespace {
+void toggleFullscreen()
+{
+    fullscreen = !fullscreen;
+    if (fullscreen) {
+        prev_win_x = glutGet(GLUT_WINDOW_X);
+        prev_win_y = glutGet(GLUT_WINDOW_Y);
+        prev_width = glutGet(GLUT_WINDOW_WIDTH);
+        prev_height = glutGet(GLUT_WINDOW_HEIGHT);
+        glutFullScreen();
+    } else {
+        glutReshapeWindow(prev_width, prev_height);
+        glutPositionWindow(prev_win_x, prev_win_y);
+    }
+}
+}
+
 void _keyboard(unsigned char key, int /*x*/, int /*y*/) {
     switch (key)
     {
@@ -275,21 +303,10 @@ void _keyboard(unsigned char key, int /*x*/, int /*y*/) {
             exit(0);
             break;
         }
+        toggleFullscreen();
+        break;
     case '\r': // ENTER
-        fullscreen = !fullscreen;
-        if (fullscreen)
-        {
-            prev_win_x = glutGet(GLUT_WINDOW_X);
-            prev_win_y = glutGet(GLUT_WINDOW_Y);
-            prev_width = glutGet(GLUT_WINDOW_WIDTH);
-            prev_height = glutGet(GLUT_WINDOW_HEIGHT);
-            glutFullScreen();
-        }
-        else
-        {
-            glutReshapeWindow(prev_width,  prev_height);
-            glutPositionWindow(prev_win_x, prev_win_y);
-        }
+        toggleFullscreen();
         break;
     case '+': // ENTER
         glut_gui->m_simulation.addPickingStiffness(10);

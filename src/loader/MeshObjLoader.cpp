@@ -188,7 +188,11 @@ void MeshObjLoader::load(Topology * topo,State * state,const char * filename) {
     std::ifstream in(filename);
     if (!in)
     {
-        std::cerr << "Cannot open file " << filename << std::endl;
+        std::cerr << "[loader error] Cannot open the OBJ mesh.\n"
+                  << "  Loader: " << this->getName() << "\n"
+                  << "  File: " << filename << "\n"
+                  << "  Hint: check the filename and the scene working directory."
+                  << std::endl;
         return;
     }
 
@@ -202,4 +206,3 @@ void MeshObjLoader::load(Topology * topo,State * state,const char * filename) {
 
 
 DECLARE_CLASS(MeshObjLoader)
-

@@ -6,8 +6,6 @@
 class MeshGmshLoader : public Loader {
 public :
 
-    Data<bool> d_flipTetra;
-
     MeshGmshLoader();
 
 private:

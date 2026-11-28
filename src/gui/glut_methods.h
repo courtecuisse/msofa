@@ -5,7 +5,7 @@
 
 class GuiGlut : public Gui {
 public :
-    void init(int argc, char ** argv);
+    bool init(int argc, char ** argv);
 
     void run();
 

@@ -17,7 +17,7 @@ public:
     void addForce(TVecId f);
 
     // MSOFA_STUDENT_TASK: apply the diagonal mass matrix to dx.
-    void addDForce(MechanicalParams params,TVecId dx,TVecId df);
+    void addDForce(MechanicalParams params, TVecId result, TVecId input);
 
     // MSOFA_STUDENT_TASK: solve the diagonal system M*a=f.
     void accFromF(TVecId a, TVecId f);

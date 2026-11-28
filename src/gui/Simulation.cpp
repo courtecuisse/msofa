@@ -4,7 +4,7 @@
 #include <animationloop/DefaultAnimationLoop.h>
 #include <GL/glew.h>
 #include <GL/gl.h>
-#include <QFile>
+#include <gui/SceneParser.h>
 
 Simulation::Simulation() {
     light_ambient = TColor(0.2f, 0.2f, 0.2f, 1.0f);
@@ -26,59 +26,25 @@ void Simulation::addPickingStiffness(double a) {
 bool Simulation::read_scene(const char * fn) {
     m_filename = getFullPath(fn);
 
-    QFile fileScn(m_filename.c_str());
-
-    if (!fileScn.open(QIODevice::ReadOnly)) return false;
-
-    main_Node = new Node();
-
-    QXmlStreamReader xml(&fileScn);
-    xml.readNextStartElement();
-    processNode(main_Node,xml);
-
+    std::string error;
+    if (!SceneParser::readFile(m_filename, main_Node, error)) {
+        std::cerr << "[scene error] Unable to load the scene.\n"
+                  << "  File: " << m_filename << "\n"
+                  << "  Reason: " << error << "\n";
+        if (error == "file does not exist or cannot be opened") {
+            std::cerr << "  Hint: check the filename and run microSOFA from the repository root "
+                      << "so relative paths such as data/default.scn can be resolved.\n";
+        } else {
+            std::cerr << "  Hint: open the reported line in the .scn file and check its XML tags "
+                      << "and quoted attributes.\n";
+        }
+        return false;
+    }
     return true;
 }
 
 std::string Simulation::getFileName() {
     return m_filename;
-}
-
-void Simulation::processNode(Node * node,QXmlStreamReader & xml) {
-    if (xml.name() != "Node") return;
-
-    QXmlStreamAttributes attributes = xml.attributes();
-    for (int i=0;i<attributes.size();i++) {
-        node->setAttribute(attributes[i].name().toString().toStdString().c_str(),
-                           attributes[i].value().toString().toStdString().c_str());
-
-    }
-
-    while (! xml.atEnd()) {
-        xml.readNextStartElement();
-
-        if (xml.tokenType() == QXmlStreamReader::TokenType::StartElement) {
-            std::string className = xml.name().toString().toStdString();
-
-            BaseObject * obj = Factory::getInstance(className.c_str());
-
-            if (obj != NULL) {
-                node->attach(obj);
-
-                QXmlStreamAttributes attributes = xml.attributes();
-                for (int i=0;i<attributes.size();i++) {
-                    obj->setAttribute(attributes[i].name().toString().toStdString().c_str(),
-                                      attributes[i].value().toString().toStdString().c_str());
-
-                }
-
-                if (Node* newctx = dynamic_cast<Node*>(obj)) processNode(newctx,xml);
-            } else {
-                std::cerr << "Error cannot create " << className << std::endl;
-            }
-        } else if (xml.tokenType() == QXmlStreamReader::TokenType::EndElement) {
-            if (xml.name() == "Node") return;
-        }
-    }
 }
 
 void Simulation::init()
@@ -251,7 +217,7 @@ void Simulation::translateCamera(int dx,int dy) {
     camera_lookat += (vx*dx + vy*dy)*(camera_distance*0.001);
 }
 
-void Simulation::zoomCamera(int dx,int dy) {
+void Simulation::zoomCamera(int /*dx*/,int dy) {
     TVec3 vx = camera_direction.cross(TVec3(0,1,0));
     TVec3 vy = vx.cross(camera_direction);
     vx.normalize();
@@ -350,5 +316,3 @@ void Simulation::update_picking_org(int x, int y) {
 //    std::cout << picked_dir << std::endl;
     picked_dir.normalize();
 }
-
-

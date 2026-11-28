@@ -1,4 +1,5 @@
 #include <gui/glut_methods.h>
+#include <core/TeachingContract.h>
 #include <chrono>
 #include <cstdlib>
 
@@ -10,9 +11,19 @@ std::string getFullPath(const char * fn) {
 
 int main(int argc, char **argv)
 {
+    if (argc == 2 && std::string(argv[1]) == "--learning-contract") {
+        std::cout << msofa::teaching::learningContract << std::endl;
+        return 0;
+    }
+
     if (argc >= 4 && std::string(argv[1]) == "--benchmark-scene") {
         const int steps = std::atoi(argv[3]);
-        if (steps <= 0) return 2;
+        if (steps <= 0) {
+            std::cerr << "[argument error] The benchmark step count must be a positive integer.\n"
+                      << "Usage: microSofa --benchmark-scene <scene.scn> <steps>"
+                      << std::endl;
+            return 2;
+        }
         gui = new GuiGlut();
         if (!gui->m_simulation.read_scene(argv[2])) return 2;
         gui->m_simulation.getRootNode()->init();
@@ -26,26 +37,16 @@ int main(int argc, char **argv)
         return 0;
     }
 
-    if (argc >= 3 && std::string(argv[1]) == "--check-scene") {
-        gui = new GuiGlut();
-        if (!gui->m_simulation.read_scene(argv[2])) {
-            std::cerr << "Error cannot read scene " << argv[2] << std::endl;
-            return 2;
-        }
-        gui->m_simulation.getRootNode()->init();
-        std::cout << "Scene loaded: " << argv[2] << std::endl;
-        return 0;
-    }
-
     if (argc<2) {
-        std::cerr << "Error you need to specify a config file" << std::endl;
+        std::cerr << "[argument error] No scene file was provided.\n"
+                  << "Usage: microSofa <scene.scn>\n"
+                  << "Example: microSofa data/default.scn" << std::endl;
         return 1;
     }
 
     gui = new GuiGlut();
-    gui->init(argc,argv);
+    if (!gui->init(argc,argv)) return 2;
     gui->run();
 
     return 0;
 }
-

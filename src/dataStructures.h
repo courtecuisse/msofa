@@ -69,10 +69,13 @@ struct BoundingBox
     TVec3 min;
     TVec3 max;
 
-    BoundingBox() {
-        min = TVec3(std::numeric_limits<double>::max(),std::numeric_limits<double>::max(),std::numeric_limits<double>::max());
-        max = TVec3(std::numeric_limits<double>::min(),std::numeric_limits<double>::min(),std::numeric_limits<double>::min());
-    }
+    BoundingBox()
+        : min(std::numeric_limits<TReal>::max(),
+              std::numeric_limits<TReal>::max(),
+              std::numeric_limits<TReal>::max())
+        , max(std::numeric_limits<TReal>::lowest(),
+              std::numeric_limits<TReal>::lowest(),
+              std::numeric_limits<TReal>::lowest()) {}
 };
 
 typedef struct DisplayFlag_s {
@@ -120,7 +123,7 @@ typedef struct MechanicalParams_s {
     double bfactor;
     double kfactor;
 
-    MechanicalParams_s() {}
+    MechanicalParams_s() : mfactor(0), bfactor(0), kfactor(0) {}
 
     MechanicalParams_s(double m, double d, double s) {
         mfactor = m;

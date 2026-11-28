@@ -1,7 +1,6 @@
 #include <loader/VTUReader.h>
 #include <state/State.h>
 #include <topology/Topology.h>
-#include <algorithm>
 #include <fstream>
 #include <sstream>
 
@@ -27,7 +26,7 @@ std::string dataArray(const std::string& xml, const std::string& section,
 }
 
 bool loadAsciiVTU(const char* filename, Topology* topology, State* state,
-                  const TVec3& scale, bool flipTetra) {
+                  const TVec3& scale) {
     std::ifstream input(filename);
     if (!input) return false;
     std::stringstream buffer;
@@ -56,9 +55,9 @@ bool loadAsciiVTU(const char* filename, Topology* topology, State* state,
     while (offsets >> end && types >> type) {
         if (begin < 0 || end < begin || end > static_cast<int>(indices.size())) return false;
         if (type == 10 && end - begin == 4) {
-            TTetra tetra(indices[begin], indices[begin + 1], indices[begin + 2], indices[begin + 3]);
-            if (flipTetra) std::swap(tetra[2], tetra[3]);
-            topology->getTetras().push_back(tetra);
+            topology->getTetras().push_back(
+                TTetra(indices[begin], indices[begin + 1],
+                       indices[begin + 2], indices[begin + 3]));
         } else if (type == 5 && end - begin == 3) {
             topology->getTriangles().push_back(
                 TTriangle(indices[begin], indices[begin + 1], indices[begin + 2]));

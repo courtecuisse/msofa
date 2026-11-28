@@ -2,10 +2,7 @@
 #include <iostream>
 #include <fstream>
 
-MeshGmshLoader::MeshGmshLoader()
-: d_flipTetra("flipTetra",false,this) {
-
-}
+MeshGmshLoader::MeshGmshLoader() {}
 
 bool MeshGmshLoader::read_msh_node(State * state,std::ifstream & in) {
     unsigned int nbp = 0;
@@ -47,22 +44,7 @@ bool MeshGmshLoader::read_msh_element(Topology * topo,std::ifstream & in) {
         in >> idx >> t1 >> t2 >> t3 >> t4 >> a >> b >> c >> d;
 
         if (t1==4 && t2==1 && t3==1 && t4==4) {
-            TTetra tetra;
-
-            // if the data flip is active we flip the order of the tetra
-            if (d_flipTetra.getValue() == false) {
-                tetra[0] = a-1;
-                tetra[1] = b-1;
-                tetra[2] = c-1;
-                tetra[3] = d-1;
-            } else {
-                tetra[0] = a-1;
-                tetra[1] = b-1;
-                tetra[2] = d-1;
-                tetra[3] = c-1;
-            }
-
-            tetras.push_back(tetra); //if everithing is fine we add the tetra in the topology
+            tetras.push_back(TTetra(a-1,b-1,c-1,d-1));
         } else {
             std::cerr << "Cannot read element type " << t1 << " " << t2 << " "<< t3 << " " << t4 << std::endl;
             continue;
@@ -82,7 +64,11 @@ void MeshGmshLoader::load(Topology * topo,State * state, const char * filename) 
 
     if (!in)
     {
-        std::cerr << "Cannot open file " << filename << std::endl;
+        std::cerr << "[loader error] Cannot open the Gmsh mesh.\n"
+                  << "  Loader: " << this->getName() << "\n"
+                  << "  File: " << filename << "\n"
+                  << "  Hint: check the filename and the scene working directory."
+                  << std::endl;
         return;
     }
 
@@ -105,4 +91,3 @@ void MeshGmshLoader::load(Topology * topo,State * state, const char * filename) 
 
 
 DECLARE_CLASS(MeshGmshLoader)
-

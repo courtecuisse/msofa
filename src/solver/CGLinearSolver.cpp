@@ -9,7 +9,8 @@ CGLinearSolver::CGLinearSolver()
 : d_iteration("iterations",100,this)
 , d_tolerance("tolerance",0.00001,this)
 , d_threshold("threshold",0.00001,this)
-, d_warmStart("warmStart",false,this) {}
+, d_warmStart("warmStart",false,this)
+, m_cg_iter(0) {}
 
 namespace {
 class SparseLDLSolverCompatibility : public CGLinearSolver {

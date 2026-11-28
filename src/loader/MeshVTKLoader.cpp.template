@@ -3,25 +3,36 @@
 #include <fstream>
 #include <iostream>
 
-MeshVTKLoader::MeshVTKLoader()
-    : d_flipTetra("flipTetra", false, this) {}
+MeshVTKLoader::MeshVTKLoader() {}
 
 // MSOFA_STUDENT_TASK: read POINTS count/type, then count triples.
 // Before coding, state why these values belong to State rather than Topology.
 bool MeshVTKLoader::read_vtk_nodes(State* state, std::ifstream& input) {
+    (void)state;
+    (void)input;
     // TODO: ask for a hint or code review, not a complete implementation.
+    return false;
 }
 
 // MSOFA_STUDENT_TASK: read CELLS as point indices (3=triangle, 4=tetrahedron).
-// Reject out-of-range indices and preserve or deliberately correct orientation.
-bool MeshVTKLoader::read_vtk_elements(Topology* topology, std::ifstream& input) {
+// Reject out-of-range indices and preserve the orientation stored in the file.
+bool MeshVTKLoader::read_vtk_elements(State* state, Topology* topology,
+                                      std::ifstream& input) {
+    (void)state;
+    (void)topology;
+    (void)input;
     // TODO: test one hand-written tetrahedron before loading the liver.
+    return false;
 }
 
 // MSOFA_EXTENSION_TASK: read legacy texture coordinates when present.
 bool MeshVTKLoader::read_vtk_textures(State* state, Topology* topology,
                                       std::ifstream& input) {
+    (void)state;
+    (void)topology;
+    (void)input;
     // TODO (optional).
+    return false;
 }
 
 // The section-dispatch loop is supplied so the assessed work stays focused on
@@ -29,8 +40,7 @@ bool MeshVTKLoader::read_vtk_textures(State* state, Topology* topology,
 void MeshVTKLoader::load(Topology* topology, State* state, const char* filename) {
     const std::string path(filename);
     if (path.size() >= 4 && path.substr(path.size() - 4) == ".vtu") {
-        if (!loadAsciiVTU(filename, topology, state, d_scale3d.getValue(),
-                          d_flipTetra.getValue()))
+        if (!loadAsciiVTU(filename, topology, state, d_scale3d.getValue()))
             std::cerr << "Cannot read ASCII VTU " << filename << std::endl;
         return;
     }
@@ -43,7 +53,7 @@ void MeshVTKLoader::load(Topology* topology, State* state, const char* filename)
     while (input >> section) {
         if (section == "POINTS" && !read_vtk_nodes(state, input)) return;
         if ((section == "CELLS" || section == "POLYGONS") &&
-            !read_vtk_elements(topology, input)) return;
+            !read_vtk_elements(state, topology, input)) return;
         if (section == "TEXTURE_COORDINATES" &&
             !read_vtk_textures(state, topology, input)) return;
     }

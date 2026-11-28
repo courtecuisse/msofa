@@ -1,5 +1,10 @@
 #include <gui/glut_methods.h>
 #include <GL/glew.h>
+#if defined(_WIN32)
+#  include <GL/wglew.h>
+#elif defined(__linux__)
+#  include <GL/glxew.h>
+#endif
 #include <GL/gl.h>
 #include <GL/glu.h>
 #include <iostream>
@@ -8,6 +13,79 @@
 #include <stdlib.h>
 #include <core/Node.h>
 #include <stdio.h>
+
+#if defined(_WIN32)
+#  include <windows.h>
+#elif defined(__linux__)
+#  include <unistd.h>
+#endif
+
+namespace {
+
+bool disableVerticalSync(std::string & status)
+{
+#if defined(_WIN32)
+    if (wglewInit() != GLEW_OK || !WGLEW_EXT_swap_control ||
+        !wglSwapIntervalEXT || !wglGetSwapIntervalEXT) {
+        status = "VSync: cannot query WGL swap control";
+        return false;
+    }
+
+    if (!wglSwapIntervalEXT(0)) {
+        status = "VSync: driver rejected swap interval 0";
+        return false;
+    }
+
+    const int interval = wglGetSwapIntervalEXT();
+    if (interval != 0) {
+        status = "VSync: still enabled (driver override)";
+        return false;
+    }
+
+    status = "VSync: disabled (swap interval 0)";
+    return true;
+#elif defined(__linux__)
+    if (glxewInit() != GLEW_OK) {
+        status = "VSync: cannot initialize GLX extensions";
+        return false;
+    }
+
+    Display * display = glXGetCurrentDisplay();
+    const GLXDrawable drawable = glXGetCurrentDrawable();
+    if (!display || drawable == 0) {
+        status = "VSync: no current GLX drawable";
+        return false;
+    }
+
+    if (GLXEW_EXT_swap_control && glXSwapIntervalEXT &&
+        GLXEW_VERSION_1_3 && glXQueryDrawable) {
+        glXSwapIntervalEXT(display, drawable, 0);
+        unsigned int interval = 1;
+        glXQueryDrawable(display, drawable, GLX_SWAP_INTERVAL_EXT, &interval);
+        if (interval == 0) {
+            status = "VSync: disabled (swap interval 0)";
+            return true;
+        }
+        status = "VSync: still enabled (driver override)";
+        return false;
+    }
+
+    if (GLXEW_MESA_swap_control && glXSwapIntervalMESA &&
+        glXGetSwapIntervalMESA && glXSwapIntervalMESA(0) == 0 &&
+        glXGetSwapIntervalMESA() == 0) {
+        status = "VSync: disabled (swap interval 0)";
+        return true;
+    }
+
+    status = "VSync: swap interval 0 is unavailable";
+    return false;
+#else
+    status = "VSync: unsupported platform";
+    return false;
+#endif
+}
+
+}
 
 
 #define Q(x) #x
@@ -22,8 +100,14 @@
 /// Get the full path of the current process. The given filename should be the value of argv[0].
 std::string getProcessFullPath(const char* filename)
 {
-    if (!filename || filename[0]!='/')
-    {
+    if (!filename || filename[0] == '\0') return std::string();
+
+#if defined(_WIN32)
+    char path[MAX_PATH] = {};
+    const DWORD length = GetModuleFileNameA(NULL, path, MAX_PATH);
+    if (length > 0 && length < MAX_PATH) return std::string(path, length);
+#elif defined(__linux__)
+    if (filename[0] != '/') {
         char path[1024];
         memset(path,0,sizeof(path));
         if (readlink("/proc/self/exe",path,sizeof(path)-1) == -1)
@@ -33,6 +117,7 @@ std::string getProcessFullPath(const char* filename)
         else
             std::cout << "ERROR: can't get current process path..." << std::endl;
     }
+#endif
 
     return filename;
 }
@@ -86,42 +171,6 @@ std::string Gui::getFullPath(const char * fn) {
 }
 
 
-static void cpuid(unsigned int a, unsigned int b[4])
-{
-    asm volatile("xchgl %%ebx, %1\n"
-                 "cpuid\n"
-                 "xchgl %%ebx, %1\n"
-                 :"=a"(*b),"=r"(*(b+1)),
-                 "=c"(*(b+2)),"=d"(*(b+3)):"0"(a));
-}
-
-std::string cpu_name()
-{
-    unsigned int b[13] = {0};
-    cpuid(0x80000000,b);
-    unsigned int max = b[0];
-    if (max < 0x80000004) return std::string();
-    cpuid(0x80000002,b);
-    cpuid(0x80000003,b+4);
-    cpuid(0x80000004,b+8);
-    std::string s;
-    b[12] = 0;
-    const char* p = (const char*)b;
-    char last = '\0';
-    while (*p)
-    {
-        char c = *p; ++p;
-        if (c == ' ' && last == ' ') continue;
-        if (c == '(')
-        {
-            while (*p && c != ')') c = *p++;
-            continue;
-        }
-        s += c; last = c;
-    }
-    return s;
-}
-
 Gui::Gui() {
     m_background_color = TColor(1.0f, 1.0f, 1.0f, 0.0f);
     m_window_width = 800;
@@ -130,22 +179,32 @@ Gui::Gui() {
     m_mouse_x = 0;
     m_mouse_y = 0;
     m_camera_mode = -1;
-    m_deviceName = cpu_name();
+    m_deviceName = "CPU";
+    m_vsyncStatus = "VSync: not initialized";
+    m_vsyncDisabled = false;
 
     m_displayFlag.flag = 1<<DisplayFlag::STATS | 1<<DisplayFlag::VISUAL;
     m_showSceneGraph = false;
 }
 
-void Gui::initSimulation(int argc,char ** argv) {
+bool Gui::initSimulation(int /*argc*/, char ** argv) {
     m_parentProcessDir = getProcessFullPath(argv[0]);
     m_parentProcessDir = getParentDir(m_parentProcessDir);
 
 
-    if (! m_simulation.read_scene(argv[1])) return;
+    return m_simulation.read_scene(argv[1]);
 }
 
 void Gui::initGL() {
-    glewInit();
+    const GLenum glewStatus = glewInit();
+    if (glewStatus != GLEW_OK) {
+        std::cerr << "Cannot initialize OpenGL extensions: "
+                  << glewGetErrorString(glewStatus) << std::endl;
+    }
+
+    m_vsyncDisabled = disableVerticalSync(m_vsyncStatus);
+    std::ostream & vsyncLog = m_vsyncDisabled ? std::cout : std::cerr;
+    vsyncLog << m_vsyncStatus << std::endl;
 
     glMatrixMode   ( GL_MODELVIEW );  // Select The Model View Matrix
     glLoadIdentity ( );    // Reset The Model View Matrix
@@ -230,94 +289,3 @@ void Gui::mouse(MOUSE_BUTTON button, MOUSE_STATE state, bool shift, int x, int y
             break;
     }
 }
-
-void Gui::keyboard(unsigned char key, int /*x*/, int /*y*/) {
-    switch (key)
-    {
-//    case ' ': // SPACE
-//    {
-//        m_pause_animation = !m_pause_animation;
-//        break;
-//    }
-    case 8: // DEL
-    case '0':
-        m_simulation.reset_camera();
-        break;
-//    case 27: // ESC
-//        if (!m_fullscreen) {
-//            exit(0);
-//            break;
-//        }
-//    case '\r': // ENTER
-//        m_fullscreen = !m_fullscreen;
-//        if (m_fullscreen)
-//        {
-//            prev_win_x = glutGet(GLUT_WINDOW_X);
-//            prev_win_y = glutGet(GLUT_WINDOW_Y);
-//            prev_width = glutGet(GLUT_WINDOW_WIDTH);
-//            prev_height = glutGet(GLUT_WINDOW_HEIGHT);
-//            glutFullScreen();
-//        }
-//        else
-//        {
-//            glutReshapeWindow(prev_width,  prev_height);
-//            glutPositionWindow(prev_win_x, prev_win_y);
-//        }
-//        break;
-    case '+': // ENTER
-        m_simulation.addPickingStiffness(10);
-        break;
-    case '-': // ENTER
-        m_simulation.addPickingStiffness(-10);
-        break;
-    case 'g':
-    case 'G':
-        m_showSceneGraph = !m_showSceneGraph;
-        break;
-//    case 's': // STEP
-//        m_pause_animation = true;
-//        m_simulation.step();
-//        glutPostRedisplay();
-    }
-}
-
-//void Gui::special(int key, int /*x*/, int /*y*/)
-//{
-//    if (key >= GLUT_KEY_F1 && key < GLUT_KEY_F1 + DisplayFlag::Nflag)
-//    {
-//        DisplayFlag::DisplayMode mode = (DisplayFlag::DisplayMode) (key-GLUT_KEY_F1);
-//        if (displayFlag.isActive(mode)) displayFlag.flag &= ~(1<<mode);
-//        else displayFlag.flag |= (1<<mode);
-//        return;
-//    }
-
-//    switch (key)
-//    {
-//    case GLUT_KEY_UP:
-//        simulation->translateCamera(0,10);
-////        glutPostRedisplay();
-//        break;
-//    case GLUT_KEY_DOWN:
-//        simulation->translateCamera(0,-10);
-////        glutPostRedisplay();
-//        break;
-//    case GLUT_KEY_LEFT:
-//        simulation->translateCamera(50,0);
-////        glutPostRedisplay();
-//        break;
-//    case GLUT_KEY_RIGHT:
-//        simulation->translateCamera(-50,0);
-////        glutPostRedisplay();
-//        break;
-//    case GLUT_KEY_PAGE_UP:
-//        simulation->rotateCamera(0,25);
-////        glutPostRedisplay();
-//        break;
-//    case GLUT_KEY_PAGE_DOWN:
-//        simulation->rotateCamera(0,-25);
-////        glutPostRedisplay();
-//        break;
-//    default:
-//        ;
-//    }
-//}

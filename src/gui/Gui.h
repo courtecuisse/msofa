@@ -4,10 +4,6 @@
 #include <string.h>
 #include <iostream>
 #include <time.h>
-#include <unistd.h>
-#include <limits.h>
-#include <iostream>
-#include <iostream>
 #include <fstream>
 #include <gui/Simulation.h>
 
@@ -26,13 +22,13 @@ public :
         STATE_UP
     } MOUSE_STATE;
 
-    virtual void init(int argc, char ** argv) = 0;
+    virtual bool init(int argc, char ** argv) = 0;
 
     virtual void run() = 0;
 
     Gui();
 
-    void initSimulation(int argc,char ** argv);
+    bool initSimulation(int argc,char ** argv);
 
     void initGL();
 
@@ -46,14 +42,11 @@ public :
 
     void mouse(MOUSE_BUTTON button, MOUSE_STATE state, bool shift, int x, int y);
 
-    void keyboard(unsigned char key, int /*x*/, int /*y*/);
-
-//    void special(int key, int /*x*/, int /*y*/);
-
     std::string getFullPath(const char * fn);
 
     std::string m_parentProcessDir;
     std::string m_deviceName;
+    std::string m_vsyncStatus;
     Simulation m_simulation;
     DisplayFlag m_displayFlag;
     TColor m_background_color;
@@ -62,6 +55,7 @@ public :
     int m_mouse_y;
     int m_camera_mode;
     bool m_showSceneGraph;
+    bool m_vsyncDisabled;
 
 };
 

@@ -9,7 +9,8 @@ public:
 
     virtual void addForce(TVecId f) = 0;
 
-    virtual void addDForce(MechanicalParams params,TVecId /*dx*/,TVecId /*df*/) {}
+    virtual void addDForce(MechanicalParams /*params*/, TVecId /*result*/,
+                           TVecId /*input*/) {}
 
 };
 

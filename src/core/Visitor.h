@@ -17,10 +17,6 @@ public :
         c->processVisitor(*this);
     }
 
-    Visitor & ref() {
-        return *this;
-    }
-
     bool m_processChilds;
 };
 

@@ -16,6 +16,9 @@ OglShader::OglShader()
 {}
 
 void OglShader::init() {
+    // Scene validation is intentionally headless. Extension entry points are
+    // available only after the graphical window has created an OpenGL context.
+    if (!glGetString(GL_VERSION)) return;
     shaders_reload();
 }
 
