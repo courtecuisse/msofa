@@ -87,7 +87,7 @@ int BarycentricMapping::computeBaryCoords(TVec3 out,const std::vector<TTetra> & 
     return min_id;
 }
 
-// MSOFA_EXTENSION_TASK: interpolate mapped positions from the stored weights.
+// MSOFA_STUDENT_TASK: interpolate mapped positions from the stored weights.
 //// TODO : implement this function
 //void BarycentricMapping::apply() {
 //    for all points i in the dst state

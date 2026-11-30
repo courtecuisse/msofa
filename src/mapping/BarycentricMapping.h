@@ -13,7 +13,7 @@ public:
 
     void init();
 
-    // MSOFA_EXTENSION_TASK: interpolate mapped positions from barycentric weights.
+    // MSOFA_STUDENT_TASK: interpolate mapped positions from barycentric weights.
     void apply();
 
     // MSOFA_EXTENSION_TASK: scatter mapped forces with transposed weights.
