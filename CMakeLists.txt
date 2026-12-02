@@ -80,7 +80,21 @@ else()
         FetchContent_MakeAvailable(freeglut)
         set(MSOFA_GLUT_TARGET freeglut_static)
     endif()
-    find_package(GLEW REQUIRED)
+    find_package(GLEW QUIET)
+    if(GLEW_FOUND)
+        set(MSOFA_GLEW_TARGET GLEW::GLEW)
+    else()
+        include(FetchContent)
+        set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+        set(BUILD_UTILS OFF CACHE BOOL "" FORCE)
+        set(GLEW_CUSTOM_OUTPUT_DIRS ON CACHE BOOL "" FORCE)
+        FetchContent_Declare(glew
+            URL https://github.com/nigels-com/glew/releases/download/glew-2.3.1/glew-2.3.1.tgz
+            URL_HASH SHA256=b64790f94b926acd7e8f84c5d6000a86cb43967bd1e688b03089079799c9e889
+            SOURCE_SUBDIR build/cmake)
+        FetchContent_MakeAvailable(glew)
+        set(MSOFA_GLEW_TARGET glew_s)
+    endif()
     find_package(PNG REQUIRED)
     find_library(MSOFA_REFERENCE_LIBRARY
         NAMES microSofaImpl
@@ -91,7 +105,7 @@ else()
         IMPORTED_LOCATION "${MSOFA_REFERENCE_LIBRARY}")
     target_link_libraries(microSofa PRIVATE
         OpenGL::GL OpenGL::GLU ${MSOFA_GLUT_TARGET}
-        GLEW::GLEW PNG::PNG microSofaImpl)
+        ${MSOFA_GLEW_TARGET} PNG::PNG microSofaImpl)
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
