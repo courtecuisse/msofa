@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 project(microSofa LANGUAGES CXX)
 
+if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)
+endif()
+
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -62,7 +66,20 @@ if(WIN32)
     target_link_libraries(microSofa PRIVATE
         microSofaImpl ${_ucrt_libraries} OpenGL::GL OpenGL::GLU winmm gdi32)
 else()
-    find_package(GLUT REQUIRED)
+    find_package(GLUT QUIET)
+    if(GLUT_FOUND)
+        set(MSOFA_GLUT_TARGET GLUT::GLUT)
+    else()
+        include(FetchContent)
+        set(FREEGLUT_BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+        set(FREEGLUT_BUILD_STATIC_LIBS ON CACHE BOOL "" FORCE)
+        set(FREEGLUT_BUILD_DEMOS OFF CACHE BOOL "" FORCE)
+        FetchContent_Declare(freeglut
+            URL https://github.com/freeglut/freeglut/archive/refs/tags/v3.8.0.tar.gz
+            URL_HASH SHA256=bc3d5ab1439769f53ce648657227d6f2f6de84d429cb1dbe0e98e0a2e61c4c49)
+        FetchContent_MakeAvailable(freeglut)
+        set(MSOFA_GLUT_TARGET freeglut_static)
+    endif()
     find_package(GLEW REQUIRED)
     find_package(PNG REQUIRED)
     find_library(MSOFA_REFERENCE_LIBRARY
@@ -73,7 +90,8 @@ else()
     set_target_properties(microSofaImpl PROPERTIES
         IMPORTED_LOCATION "${MSOFA_REFERENCE_LIBRARY}")
     target_link_libraries(microSofa PRIVATE
-        OpenGL::GL OpenGL::GLU GLUT::GLUT GLEW::GLEW PNG::PNG microSofaImpl)
+        OpenGL::GL OpenGL::GLU ${MSOFA_GLUT_TARGET}
+        GLEW::GLEW PNG::PNG microSofaImpl)
 endif()
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
