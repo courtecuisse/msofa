@@ -6,8 +6,13 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 file(GLOB_RECURSE SOURCE_FILES CONFIGURE_DEPENDS "src/*.cpp")
+file(GLOB_RECURSE HEADER_FILES CONFIGURE_DEPENDS
+    "src/*.h"
+    "src/*.hpp"
+    "src/*.inl")
+file(GLOB_RECURSE SCENE_FILES CONFIGURE_DEPENDS "data/*.scn")
 
-add_executable(microSofa ${SOURCE_FILES})
+add_executable(microSofa ${SOURCE_FILES} ${HEADER_FILES} ${SCENE_FILES})
 target_include_directories(microSofa PRIVATE src)
 target_compile_definitions(
     microSofa PRIVATE PLUGIN_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/")
